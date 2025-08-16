@@ -1,0 +1,38 @@
+
+
+loki.write "default" {
+	endpoint {
+		url = "http://loki:3100/loki/api/v1/push"
+	}
+	external_labels = {}
+}
+
+
+local.file_match "celery" {
+  path_targets = [{
+    __address__ = "localhost",
+    __path__    = "/var/log/celery/worker.log",
+    instance    = constants.hostname,
+    job         = "celery-logs",
+  }]
+}
+
+local.file_match "backend" {
+  path_targets = [{
+    __address__ = "localhost",
+    __path__    = "/var/log/celery/backend.log",
+    instance    = constants.hostname,
+    job         = "backend-logs",
+  }]
+}
+
+loki.source.file "celery" {
+  targets    = local.file_match.celery.targets
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.source.file "backend" {
+  targets    = local.file_match.backend.targets
+  forward_to = [loki.write.default.receiver]
+}
+

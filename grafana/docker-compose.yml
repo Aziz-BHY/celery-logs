@@ -1,0 +1,45 @@
+services:
+  # Basic grafana stack with Loki for logging and Prometheus for metrics
+  grafana:
+    image: docker.io/grafana/grafana-oss:12.1.0
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+  
+  loki:
+    container_name: loki
+    image: docker.io/grafana/loki:3.5.3
+    command: "-config.file=/etc/loki/loki.yaml"
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./config/loki.yaml:/etc/loki/loki.yaml:ro
+      - data_loki:/loki:rw
+
+  # Alloy is an optional service for advanced metrics and logging
+  alloy:
+    image: grafana/alloy:v1.10.0
+    container_name: alloy
+    hostname: your-server-name
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    #ports:
+    #  - "12345:12345"
+    volumes:
+      - ./config/config.alloy:/etc/alloy/config.alloy
+      - alloy_data:/var/lib/alloy/data
+      - ../logs:/var/log/celery:ro
+
+
+volumes:
+  grafana-data:
+    driver: local
+  data_loki:
+    driver: local
+  alloy_data:
+    driver: local
